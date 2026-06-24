@@ -681,7 +681,9 @@ class DouYinVideo(DouYinBaseUploader):
                 await self.handle_auto_video_cover(page)
                 douyin_logger.info(_msg("🏃", "小人正在冲刺发布视频"))
                 if self.debug:
-                    await page.screenshot(full_page=True)
+                    screenshot_path = BASE_DIR / "logs" / f"douyin_publish_error_{int(asyncio.get_event_loop().time())}.png"
+                    await page.screenshot(path=str(screenshot_path), full_page=True)
+                    douyin_logger.info(_msg("📸", f"截图已保存到: {screenshot_path}"))
                 await asyncio.sleep(0.5)
 
         await context.storage_state(path=self.account_file)
