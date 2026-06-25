@@ -680,11 +680,19 @@ class TencentBaseUploader(BaseVideoUploader):
     async def wait_for_upload_complete(self, page: Page) -> None:
         while True:
             try:
-                publish_button = page.get_by_role("button", name="发表")
-                button_class = await publish_button.get_attribute("class")
-                if button_class and "weui-desktop-btn_disabled" not in button_class:
-                    tencent_logger.info(_msg("🥳", "视频上传完毕"))
-                    break
+                publish_button = page.locator('div.form-btns button:has-text("发表")').first
+                if await publish_button.count() > 0:
+                    button_class = await publish_button.get_attribute("class")
+                    if button_class and "weui-desktop-btn_disabled" not in button_class:
+                        tencent_logger.info(_msg("🥳", "视频上传完毕"))
+                        break
+                else:
+                    publish_button_role = page.get_by_role("button", name="发表").first
+                    if await publish_button_role.count() > 0:
+                        button_class = await publish_button_role.get_attribute("class")
+                        if button_class and "weui-desktop-btn_disabled" not in button_class:
+                            tencent_logger.info(_msg("🥳", "视频上传完毕"))
+                            break
 
                 tencent_logger.info(_msg("🏃", "正在上传视频中..."))
                 await asyncio.sleep(2)
@@ -694,8 +702,8 @@ class TencentBaseUploader(BaseVideoUploader):
                 if upload_failed and delete_button:
                     tencent_logger.error(_msg("😵", "发现上传出错了，准备重试"))
                     await self.handle_upload_error(page)
-            except Exception:
-                tencent_logger.info(_msg("🏃", "正在上传视频中..."))
+            except Exception as exc:
+                tencent_logger.warning(_msg("😵", f"等待上传完成时发生异常: {exc}"))
                 await asyncio.sleep(2)
 
     async def submit_publish(self, page: Page) -> None:
