@@ -895,12 +895,14 @@ class TencentVideo(TencentBaseUploader):
         tencent_logger.info(_msg("🖼️", "小人准备设置封面"))
 
         landscape_selectors = [
+            'div.horizontal-cover-wrap',
             'div.horizontal-cover-wrap:has-text("4:3")',
             'div[class*="cover-wrap"]:has-text("4:3"):has-text("动态")',
             'div:has-text("视频号动态"):has-text("4:3")',
             'div:has-text("横版封面"):has-text("4:3")',
         ]
         portrait_selectors = [
+            'div.vertical-cover-wrap',
             'div.vertical-cover-wrap:has-text("个人主页卡片"):has-text("3:4")',
             'div.vertical-cover-wrap:has-text("3:4")',
             'div.vertical-cover-wrap:has-text("个人主页卡片")',
