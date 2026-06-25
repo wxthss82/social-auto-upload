@@ -56,7 +56,10 @@ async def cookie_auth(account_file):
             args=["--no-sandbox", "--disable-blink-features=AutomationControlled"],
         )
         try:
-            context = await browser.new_context(storage_state=account_file)
+            context = await browser.new_context(
+                storage_state=account_file,
+                bypass_csp=True
+            )
             context = await set_init_script(context)
             page = await context.new_page()
             await page.goto("https://creator.douyin.com/creator-micro/content/upload", wait_until="domcontentloaded", timeout=90000)
@@ -187,7 +190,7 @@ async def douyin_cookie_gen(
 ):
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(headless=headless, channel="chrome")
-        context = await browser.new_context()
+        context = await browser.new_context(bypass_csp=True)
         context = await set_init_script(context)
         qrcode_path = None
         result = _build_login_result(False, "failed", "抖音登录失败", account_file)
@@ -593,6 +596,7 @@ class DouYinVideo(DouYinBaseUploader):
         context = await browser.new_context(
             storage_state=f"{self.account_file}",
             permissions=["geolocation"],
+            bypass_csp=True
         )
         context = await set_init_script(context)
 
@@ -789,7 +793,9 @@ class DouYinNote(DouYinBaseUploader):
         if self.publish_strategy == DOUYIN_PUBLISH_STRATEGY_SCHEDULED and self.publish_date != 0:
             await self.set_schedule_time_douyin(page, self.publish_date)
 
-        while True:
+        max_pub_retries = 30
+        pub_retry = 0
+        while pub_retry < max_pub_retries:
             try:
                 publish_button = page.get_by_role("button", name="发布", exact=True)
                 if await publish_button.count():
@@ -802,7 +808,14 @@ class DouYinNote(DouYinBaseUploader):
                 break
             except Exception:
                 douyin_logger.info(_msg("🏃", "小人正在冲刺发布图文"))
-                await asyncio.sleep(0.5)
+                if self.debug:
+                    log_dir = BASE_DIR / "logs"
+                    log_dir.mkdir(parents=True, exist_ok=True)
+                    await page.screenshot(path=str(log_dir / f"douyin_publish_note_error_{int(asyncio.get_event_loop().time())}.png"), full_page=True)
+                await asyncio.sleep(1)
+                pub_retry += 1
+        if pub_retry == max_pub_retries:
+            raise RuntimeError("抖音图文发布冲刺超时，可能因为人机验证码或敏感词阻拦")
 
     async def upload(self, playwright: Playwright) -> None:
         douyin_logger.info(_msg("🧍", "小人先检查 cookie、图片和发布时间"))
@@ -813,6 +826,7 @@ class DouYinNote(DouYinBaseUploader):
         context = await browser.new_context(
             storage_state=f"{self.account_file}",
             permissions=["geolocation"],
+            bypass_csp=True
         )
         context = await set_init_script(context)
 

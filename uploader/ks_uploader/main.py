@@ -159,7 +159,8 @@ async def cookie_auth(account_file):
         try:
             context = await browser.new_context(
                 storage_state=account_file,
-                user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+                user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                bypass_csp=True
             )
             context = await set_init_script(context)
             page = await context.new_page()
@@ -207,7 +208,8 @@ async def get_ks_cookie(
         else:
             browser = await playwright.chromium.launch(headless=headless, channel="chrome")
         context = await browser.new_context(
-            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            bypass_csp=True
         )
         context = await set_init_script(context)
         qrcode_path = None
@@ -462,7 +464,8 @@ class KSVideo(KSBaseUploader):
             )
         context = await browser.new_context(
             storage_state=self.account_file,
-            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            bypass_csp=True
         )
         context = await set_init_script(context)
 
@@ -535,7 +538,9 @@ class KSVideo(KSBaseUploader):
             if self.publish_strategy == KUAISHOU_PUBLISH_STRATEGY_SCHEDULED and self.publish_date != 0:
                 await self.set_schedule_time(page, self.publish_date)
 
-            while True:
+            max_pub_retries = 20
+            pub_retry = 0
+            while pub_retry < max_pub_retries:
                 try:
                     confirm_button = page.get_by_text("确认发布")
                     if await confirm_button.count() > 0 and await confirm_button.is_visible():
@@ -554,8 +559,13 @@ class KSVideo(KSBaseUploader):
                 except Exception as exc:
                     kuaishou_logger.info(_msg("🏃", f"小人正在冲刺发布视频: {exc}"))
                     if self.debug:
-                        await page.screenshot(full_page=True)
+                        log_dir = Path("/Users/wangxin/One/social-auto-upload/logs")
+                        log_dir.mkdir(parents=True, exist_ok=True)
+                        await page.screenshot(path=str(log_dir / "kuaishou_publish_video_error.png"), full_page=True)
                     await asyncio.sleep(1)
+                    pub_retry += 1
+            if pub_retry == max_pub_retries:
+                raise RuntimeError("快手视频发布冲刺超时，可能因为敏感词或人机验证码阻拦")
 
             upload_success = True
         finally:
@@ -677,7 +687,9 @@ class KSNote(KSBaseUploader):
         if self.publish_strategy == KUAISHOU_PUBLISH_STRATEGY_SCHEDULED and self.publish_date != 0:
             await self.set_schedule_time(page, self.publish_date)
 
-        while True:
+        max_pub_retries = 20
+        pub_retry = 0
+        while pub_retry < max_pub_retries:
             try:
                 confirm_button = page.get_by_text("确认发布")
                 if await confirm_button.count() > 0 and await confirm_button.is_visible():
@@ -696,8 +708,13 @@ class KSNote(KSBaseUploader):
             except Exception as exc:
                 kuaishou_logger.info(_msg("🏃", f"小人正在冲刺发布图文: {exc}"))
                 if self.debug:
-                    await page.screenshot(full_page=True)
+                    log_dir = Path("/Users/wangxin/One/social-auto-upload/logs")
+                    log_dir.mkdir(parents=True, exist_ok=True)
+                    await page.screenshot(path=str(log_dir / "kuaishou_publish_note_error.png"), full_page=True)
                 await asyncio.sleep(1)
+                pub_retry += 1
+        if pub_retry == max_pub_retries:
+            raise RuntimeError("快手图文发布冲刺超时，可能因为敏感词或人机验证码阻拦")
 
     async def upload(self, playwright: Playwright) -> None:
         kuaishou_logger.info(_msg("🧍", "小人先检查 cookie、图片和发布时间"))
@@ -716,7 +733,8 @@ class KSNote(KSBaseUploader):
             )
         context = await browser.new_context(
             storage_state=self.account_file,
-            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            bypass_csp=True
         )
         context = await set_init_script(context)
 
