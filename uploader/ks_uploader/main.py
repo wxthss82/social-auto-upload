@@ -623,6 +623,7 @@ class KSNote(KSBaseUploader):
             await upload_button.click()
         file_chooser = await fc_info.value
         await file_chooser.set_files(self.image_paths)
+        await asyncio.sleep(5)
 
         know_button = page.locator('button[type="button"] span:text("我知道了")').first
         try:
