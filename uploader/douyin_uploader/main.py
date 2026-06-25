@@ -61,7 +61,7 @@ async def cookie_auth(account_file):
             page = await context.new_page()
             await page.goto("https://creator.douyin.com/creator-micro/content/upload", wait_until="domcontentloaded", timeout=90000)
             try:
-                await page.wait_for_url("https://creator.douyin.com/creator-micro/content/upload", timeout=5000)
+                await page.wait_for_url("https://creator.douyin.com/creator-micro/content/upload", timeout=15000)
             except Exception:
                 return False
 
