@@ -114,16 +114,17 @@ async def cookie_auth(account_file):
             )
             context = await set_init_script(context)
             page = await context.new_page()
-            await page.goto(TENCENT_UPLOAD_URL)
-            await page.wait_for_url(TENCENT_UPLOAD_URL, timeout=5000)
+            await page.goto(TENCENT_UPLOAD_URL, timeout=30000)
+            
+            # Wait up to 5 seconds for page load/redirect to settle
+            for _ in range(25):
+                if "login.html" in page.url:
+                    break
+                if await page.locator("div.input-editor").count() > 0 or await page.get_by_text("发表视频", exact=True).count() > 0:
+                    break
+                await asyncio.sleep(0.2)
 
-            login_markers = [
-                page.get_by_text("扫码登录", exact=True).first,
-                page.get_by_text("发表视频", exact=True).first,
-                page.get_by_role("button", name="发表").first,
-            ]
-
-            if await login_markers[0].count():
+            if "login.html" in page.url or await page.get_by_text("扫码登录", exact=True).count():
                 tencent_logger.info(_msg("🥹", "cookie 已失效，得重新登录一下"))
                 return False
 
