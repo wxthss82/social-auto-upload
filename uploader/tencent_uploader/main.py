@@ -694,6 +694,35 @@ class TencentBaseUploader(BaseVideoUploader):
                             tencent_logger.info(_msg("🥳", "视频上传完毕"))
                             break
 
+                # 检查是否已上传完成但封面生成中或可通过编辑封面按钮判断
+                cover_stuck = False
+                for txt in ["封面生成中", "请等待完成后再发表"]:
+                    try:
+                        if await page.get_by_text(txt).first.is_visible():
+                            cover_stuck = True
+                            break
+                    except Exception:
+                        pass
+                
+                cover_edit_visible = False
+                for selector in [
+                    'div.horizontal-cover-wrap:has-text("4:3")',
+                    'div.vertical-cover-wrap:has-text("3:4")',
+                    'div.horizontal-cover-wrap',
+                    'div.vertical-cover-wrap'
+                ]:
+                    try:
+                        loc = page.locator(selector).first
+                        if await loc.count() > 0 and await loc.is_visible():
+                            cover_edit_visible = True
+                            break
+                    except Exception:
+                        pass
+
+                if cover_stuck or cover_edit_visible:
+                    tencent_logger.info(_msg("🥳", "视频上传完毕（检测到封面生成中或编辑封面按钮已就绪）"))
+                    break
+
                 tencent_logger.info(_msg("🏃", "正在上传视频中..."))
                 await asyncio.sleep(2)
 
