@@ -108,7 +108,10 @@ async def cookie_auth(account_file):
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(**_build_launch_kwargs(headless=True))
         try:
-            context = await browser.new_context(storage_state=account_file)
+            context = await browser.new_context(
+                storage_state=account_file,
+                user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            )
             context = await set_init_script(context)
             page = await context.new_page()
             await page.goto(TENCENT_UPLOAD_URL)
@@ -884,7 +887,14 @@ class TencentVideo(TencentBaseUploader):
         tencent_logger.info(_msg("🥳", "上传前检查通过"))
 
         browser = await playwright.chromium.launch(**_build_launch_kwargs(headless=self.headless))
-        context = await browser.new_context(storage_state=self.account_file)
+        context = await browser.new_context(
+            storage_state=self.account_file,
+            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        )
+        context = await set_init_script(context)
+        # Note: set_init_script is not originally called here in video upload, but let's call it to mask automation flags
+        # Wait, does set_init_script need to be imported or is it already imported?
+        # Let's check: from utils.base_social_media import set_init_script is imported in line 16, so yes it is!
 
         try:
             page = await context.new_page()
@@ -988,7 +998,10 @@ class TencentNote(TencentBaseUploader):
         tencent_logger.info(_msg("🥳", "图文上传前检查通过"))
 
         browser = await playwright.chromium.launch(**_build_launch_kwargs(headless=self.headless))
-        context = await browser.new_context(storage_state=self.account_file)
+        context = await browser.new_context(
+            storage_state=self.account_file,
+            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        )
         context = await set_init_script(context)
 
         try:
