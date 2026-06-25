@@ -164,7 +164,10 @@ async def cookie_auth(account_file):
         else:
             browser = await playwright.chromium.launch(headless=True, channel="chrome")
         try:
-            context = await browser.new_context(storage_state=account_file)
+            context = await browser.new_context(
+                storage_state=account_file,
+                bypass_csp=True
+            )
             context = await set_init_script(context)
             page = await context.new_page()
             await page.goto(
@@ -234,7 +237,7 @@ async def xiaohongshu_cookie_gen(
 
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(headless=headless, channel="chrome")
-        context = await browser.new_context()
+        context = await browser.new_context(bypass_csp=True)
         context = await set_init_script(context)
         qrcode_path = None
         qrcode_info = None
@@ -547,7 +550,9 @@ class XiaoHongShuVideo(XiaoHongShuBaseUploader):
         await page.wait_for_url(publish_url)
         await page.locator("div[class^='upload-content'] input[class='upload-input']").set_input_files(self.file_path)
 
-        while True:
+        max_upload_retries = 90
+        upload_retry = 0
+        while upload_retry < max_upload_retries:
             try:
                 upload_input = await page.wait_for_selector('input.upload-input', timeout=3000)
                 preview_new = await upload_input.query_selector(
@@ -584,6 +589,9 @@ class XiaoHongShuVideo(XiaoHongShuBaseUploader):
             except Exception as e:
                 xiaohongshu_logger.debug(_msg("😵", f"上传状态还没稳定下来，小人继续观察: {e}"))
             await asyncio.sleep(2)
+            upload_retry += 1
+        if upload_retry == max_upload_retries:
+            raise RuntimeError("小红书视频上传超时或被阻拦")
 
         xiaohongshu_logger.info(_msg("✍️", "小人开始填标题、描述和话题"))
         await self.fill_meta(page)
@@ -597,7 +605,9 @@ class XiaoHongShuVideo(XiaoHongShuBaseUploader):
         if self.publish_strategy == XIAOHONGSHU_PUBLISH_STRATEGY_SCHEDULED and self.publish_date != 0:
             await self.set_schedule_time_xiaohongshu(page, self.publish_date)
 
-        while True:
+        max_pub_retries = 30
+        pub_retry = 0
+        while pub_retry < max_pub_retries:
             try:
                 if self.publish_strategy == XIAOHONGSHU_PUBLISH_STRATEGY_SCHEDULED:
                     await page.locator('button:has-text("定时发布")').click()
@@ -612,8 +622,13 @@ class XiaoHongShuVideo(XiaoHongShuBaseUploader):
             except Exception:
                 xiaohongshu_logger.info(_msg("🏃", "小人正在冲刺发布视频"))
                 if self.debug:
-                    await page.screenshot(full_page=True)
-                await asyncio.sleep(0.5)
+                    log_dir = Path("/Users/wangxin/One/social-auto-upload/logs")
+                    log_dir.mkdir(parents=True, exist_ok=True)
+                    await page.screenshot(path=str(log_dir / f"xiaohongshu_publish_video_error_{int(asyncio.get_event_loop().time())}.png"), full_page=True)
+                await asyncio.sleep(1)
+                pub_retry += 1
+        if pub_retry == max_pub_retries:
+            raise RuntimeError("小红书视频发布冲刺超时，可能因为人机验证码或敏感词阻拦")
 
     async def upload(self, playwright: Playwright) -> None:
         xiaohongshu_logger.info(_msg("🧍", "小人先检查 cookie、视频文件、封面和发布时间"))
@@ -623,6 +638,7 @@ class XiaoHongShuVideo(XiaoHongShuBaseUploader):
         context = await browser.new_context(
             permissions=["geolocation"],
             storage_state=self.account_file,
+            bypass_csp=True
         )
         context = await set_init_script(context)
 
@@ -702,7 +718,9 @@ class XiaoHongShuNote(XiaoHongShuBaseUploader):
         xiaohongshu_logger.info(_msg("📤", "小人正在上传图片"))
         await upload_input.set_input_files(self.image_paths)
 
-        while True:
+        max_upload_retries = 90
+        upload_retry = 0
+        while upload_retry < max_upload_retries:
             try:
                 title_container = page.locator('input[placeholder*="填写标题"]').first
                 await title_container.wait_for(state="visible", timeout=3000)
@@ -711,6 +729,9 @@ class XiaoHongShuNote(XiaoHongShuBaseUploader):
             except Exception:
                 xiaohongshu_logger.debug(_msg("🧍", "图文素材还在上传，小人继续等一会"))
                 await asyncio.sleep(1)
+                upload_retry += 1
+        if upload_retry == max_upload_retries:
+            raise RuntimeError("小红书图文素材上传超时或被阻拦")
 
         xiaohongshu_logger.info(_msg("✍️", "小人开始填标题、描述和话题"))
         await self.fill_meta(page)
@@ -720,7 +741,9 @@ class XiaoHongShuNote(XiaoHongShuBaseUploader):
         if self.publish_strategy == XIAOHONGSHU_PUBLISH_STRATEGY_SCHEDULED and self.publish_date != 0:
             await self.set_schedule_time_xiaohongshu(page, self.publish_date)
 
-        while True:
+        max_pub_retries = 30
+        pub_retry = 0
+        while pub_retry < max_pub_retries:
             try:
                 if self.publish_strategy == XIAOHONGSHU_PUBLISH_STRATEGY_SCHEDULED:
                     await page.locator('button:has-text("定时发布")').click()
@@ -735,8 +758,13 @@ class XiaoHongShuNote(XiaoHongShuBaseUploader):
             except Exception:
                 xiaohongshu_logger.info(_msg("🏃", "小人正在冲刺发布图文"))
                 if self.debug:
-                    await page.screenshot(full_page=True)
-                await asyncio.sleep(0.5)
+                    log_dir = Path("/Users/wangxin/One/social-auto-upload/logs")
+                    log_dir.mkdir(parents=True, exist_ok=True)
+                    await page.screenshot(path=str(log_dir / f"xiaohongshu_publish_note_error_{int(asyncio.get_event_loop().time())}.png"), full_page=True)
+                await asyncio.sleep(1)
+                pub_retry += 1
+        if pub_retry == max_pub_retries:
+            raise RuntimeError("小红书图文发布冲刺超时，可能因为人机验证码或敏感词阻拦")
 
     async def upload(self, playwright: Playwright) -> None:
         xiaohongshu_logger.info(_msg("🧍", "小人先检查 cookie、图片和发布时间"))
@@ -746,6 +774,7 @@ class XiaoHongShuNote(XiaoHongShuBaseUploader):
         context = await browser.new_context(
             permissions=["geolocation"],
             storage_state=self.account_file,
+            bypass_csp=True
         )
         context = await set_init_script(context)
 
