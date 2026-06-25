@@ -157,7 +157,10 @@ async def cookie_auth(account_file):
         else:
             browser = await playwright.chromium.launch(headless=True, channel="chrome")
         try:
-            context = await browser.new_context(storage_state=account_file)
+            context = await browser.new_context(
+                storage_state=account_file,
+                user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            )
             context = await set_init_script(context)
             page = await context.new_page()
             await page.goto(KUAISHOU_UPLOAD_URL)
@@ -203,7 +206,9 @@ async def get_ks_cookie(
             browser = await playwright.chromium.launch(headless=headless, executable_path=LOCAL_CHROME_PATH)
         else:
             browser = await playwright.chromium.launch(headless=headless, channel="chrome")
-        context = await browser.new_context()
+        context = await browser.new_context(
+            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        )
         context = await set_init_script(context)
         qrcode_path = None
         qrcode_info = None
@@ -455,7 +460,10 @@ class KSVideo(KSBaseUploader):
                 headless=self.headless,
                 channel="chrome",
             )
-        context = await browser.new_context(storage_state=self.account_file)
+        context = await browser.new_context(
+            storage_state=self.account_file,
+            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        )
         context = await set_init_script(context)
 
         upload_success = False
@@ -701,7 +709,10 @@ class KSNote(KSBaseUploader):
                 headless=self.headless,
                 channel="chrome",
             )
-        context = await browser.new_context(storage_state=self.account_file)
+        context = await browser.new_context(
+            storage_state=self.account_file,
+            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        )
         context = await set_init_script(context)
 
         upload_success = False
