@@ -120,11 +120,20 @@ async def cookie_auth(account_file):
             for _ in range(25):
                 if "login.html" in page.url:
                     break
-                if await page.locator("div.input-editor").count() > 0 or await page.get_by_text("发表视频", exact=True).count() > 0:
-                    break
+                try:
+                    if await page.locator("div.input-editor").is_visible() or await page.get_by_text("发表视频", exact=True).is_visible():
+                        break
+                except Exception:
+                    pass
                 await asyncio.sleep(0.2)
 
-            if "login.html" in page.url or await page.get_by_text("扫码登录", exact=True).count():
+            is_login_visible = False
+            try:
+                is_login_visible = await page.get_by_text("扫码登录", exact=True).first.is_visible()
+            except Exception:
+                pass
+
+            if "login.html" in page.url or is_login_visible:
                 tencent_logger.info(_msg("🥹", "cookie 已失效，得重新登录一下"))
                 return False
 
