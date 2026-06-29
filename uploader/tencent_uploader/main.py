@@ -223,7 +223,13 @@ async def _is_tencent_login_completed(page: Page) -> bool:
         except Exception:
             continue
 
-    if not (page.url.startswith(TENCENT_UPLOAD_URL) or page.url.startswith(TENCENT_MANAGE_URL)):
+    # 登录后页面可能跳转到 /platform 首页、/platform/post/create、/platform/post/list 等
+    # 任何 /platform 路径（且不含 login）都视为已登录态
+    current_url = page.url
+    is_platform_url = "channels.weixin.qq.com/platform" in current_url
+    is_login_url = "login" in current_url
+
+    if not is_platform_url or is_login_url:
         return False
 
     login_markers = [
