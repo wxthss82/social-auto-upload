@@ -287,11 +287,14 @@ class DouYinBaseUploader(BaseVideoUploader):
         await description_editor.click()
         await page.keyboard.press("Control+KeyA")
         await page.keyboard.press("Delete")
+        if description:
+            await page.keyboard.insert_text(description)
+            await page.keyboard.press("End")
 
-        for tag in tags or []:
-            await page.keyboard.type(" #" + tag)
-            await page.keyboard.press("Space")
-        await page.keyboard.press("Escape")  # 收起话题下拉，避免浮层拦截后续点击
+        if tags:
+            await page.keyboard.insert_text("\n\n" + " ".join("#" + tag for tag in tags))
+        await page.keyboard.press("Escape")
+        await title_input.click()  # Blur editor to close topic suggestions without changing text.
 
     async def set_location(self, page: Page, location: str = ""):
         if not location:
@@ -800,6 +803,11 @@ class DouYinNote(DouYinBaseUploader):
                 publish_button = page.get_by_role("button", name="发布", exact=True)
                 if await publish_button.count():
                     await publish_button.click()
+                verification = page.get_by_text("接收短信验证码", exact=True)
+                if await verification.is_visible():
+                    douyin_logger.warning("需要本人完成短信验证；暂停自动点击，等待可见窗口中的人工操作")
+                    await verification.wait_for(state="hidden", timeout=900000)
+                    douyin_logger.info("短信验证窗口已关闭，继续检查发布结果")
                 await page.wait_for_url(
                     "**/creator-micro/content/manage?enter_from=publish**",
                     timeout=3000,
