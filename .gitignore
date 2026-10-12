@@ -189,3 +189,7 @@ uploadFile
 videoFile
 
 /uploader/bilibili_uploader/qrcode.png
+
+logs/
+qrcode.png
+*.bak
